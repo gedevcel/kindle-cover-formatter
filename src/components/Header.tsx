@@ -24,7 +24,7 @@ export const Header: React.FC = () => {
     <header className="mb-8 relative flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-4xl font-bold tracking-tight text-library-green">
-          Kindle Cover Formatter
+          eCover - eBook Cover Formatter
         </h1>
 
         <button
@@ -37,7 +37,7 @@ export const Header: React.FC = () => {
       </div>
 
       <div className="space-y-6 sm:space-y-2">
-        <div className="max-w-2xl space-y-2">
+        <div className="max-w-3xl space-y-2">
           <p className="text-lg text-library-green/80 leading-relaxed italic font-serif">
             Format and optimize your images to fit perfectly the screen of your
             favorite eReader device.
@@ -96,7 +96,7 @@ export const Header: React.FC = () => {
                         key={i}
                         className="flex gap-3 sm:gap-4 p-3 sm:p-4 bg-white/40 rounded-sm border border-library-green/5"
                       >
-                        <span className="shrink-0 w-6 h-6 rounded-sm bg-library-leather text-white text-[10px] font-bold flex items-center justify-center">
+                        <span className="shrink-0 w-6 h-6 rounded-sm bg-library-green text-library-cream text-[10px] font-bold flex items-center justify-center">
                           {i + 1}
                         </span>
                         <p className="text-sm font-medium leading-relaxed text-library-green/80">

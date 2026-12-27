@@ -55,7 +55,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative aspect-3/4 sm:aspect-square lg:aspect-16/10 xl:aspect-video rounded border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center overflow-hidden
+        className={`relative aspect-3/4 sm:aspect-square lg:aspect-auto lg:h-[calc(100dvh-16rem)] lg:min-h-96 rounded border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center overflow-hidden
           ${preview ? "border-library-leather/20 bg-library-sepia/20 shadow-inner" : "border-library-green/30 hover:border-library-green/60 bg-library-sepia/30"}
           ${isDragging ? "border-library-green border-solid bg-library-sepia/50" : ""}
         `}
@@ -90,12 +90,12 @@ export const DropZone: React.FC<DropZoneProps> = ({
         )}
 
         {preview ? (
-          <div className="relative w-full h-full flex items-center justify-center pt-16 group">
-            <div className="relative h-[95%] aspect-auto drop-shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
+          <div className="relative w-full h-full px-4 pb-4 pt-19 group">
+            <div className="w-full h-full drop-shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
               <img
                 src={preview}
                 alt="Preview"
-                className="h-full w-auto object-contain rounded-sm border border-black/10"
+                className="w-full h-full object-contain drop-shadow-[0_0_1px_rgba(0,0,0,0.4)]"
               />
             </div>
           </div>

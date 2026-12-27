@@ -1,8 +1,11 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/literata";
+@import "@fontsource-variable/literata/wght-italic.css";
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Crimson Pro", serif;
-  --font-sans: "Inter", sans-serif;
+  --font-serif: "Literata Variable", Georgia, serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
 
   --color-library-green: #1a3a3a;
   --color-library-cream: #fdfcf0;

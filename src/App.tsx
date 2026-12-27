@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Header } from "./components/Header";
 import { DropZone } from "./components/DropZone";
 import { Sidebar } from "./components/Sidebar";
 import type { FitMode, Resolution, Alignment } from "./components/Sidebar";
+import { aiFill, hasGapToFill } from "./lib/aiFill";
+import { aiUsesLeft, recordAiUse } from "./lib/aiUsage";
 
 const App: React.FC = () => {
   const [image, setImage] = useState<File | null>(null);
@@ -18,8 +20,57 @@ const App: React.FC = () => {
   const [fitMode, setFitMode] = useState<FitMode>("fit");
   const [alignment, setAlignment] = useState<Alignment>("mc");
   const [bgColor, setBgColor] = useState("#ffffff");
+  // Paid results, kept per size and alignment so they are never bought twice.
+  const [aiFills, setAiFills] = useState<Record<string, string>>({});
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiLeft, setAiLeft] = useState(aiUsesLeft);
+  // Changes with every image, to discard results that arrive too late.
+  const imageId = useRef(0);
+
+  const aiKey = `${resolution.width}x${resolution.height}-${alignment}`;
+  const aiResult = fitMode === "ai" ? aiFills[aiKey] : undefined;
+  // Without a result for the current size, "ai" is previewed as "fit".
+  const shownMode = fitMode === "ai" && !aiResult ? "fit" : fitMode;
+  const finalImage = aiResult ?? processedPreview;
+
+  const resetAi = () => {
+    imageId.current += 1;
+    setAiFills({});
+    setAiLoading(false);
+    setAiError(null);
+  };
+
+  const handleAiFill = async (regenerate = false) => {
+    if (!preview || aiLoading) return;
+    setAiError(null);
+    if (aiFills[aiKey] && !regenerate) {
+      setFitMode("ai");
+      return;
+    }
+    const left = aiUsesLeft();
+    setAiLeft(left);
+    if (left <= 0) return;
+
+    const id = imageId.current;
+    setAiLoading(true);
+    try {
+      const result = await aiFill(preview, resolution, alignment);
+      recordAiUse();
+      setAiLeft(aiUsesLeft());
+      if (id !== imageId.current) return;
+      setAiFills((fills) => ({ ...fills, [aiKey]: result }));
+      setFitMode("ai");
+    } catch (error) {
+      if (id !== imageId.current) return;
+      setAiError(error instanceof Error ? error.message : "AI fill failed.");
+    } finally {
+      if (id === imageId.current) setAiLoading(false);
+    }
+  };
 
   const handleImageUpload = (file: File) => {
+    resetAi();
     setImage(file);
     setFileName(file.name);
     const reader = new FileReader();
@@ -39,6 +90,7 @@ const App: React.FC = () => {
   };
 
   const handleClear = () => {
+    resetAi();
     setImage(null);
     setFileName(null);
     setPreview(null);
@@ -119,10 +171,10 @@ const App: React.FC = () => {
   }, [preview, resolution, fitMode, alignment, bgColor]);
 
   const processAndDownload = () => {
-    if (!processedPreview) return;
+    if (!finalImage) return;
     const link = document.createElement("a");
     link.download = `cover-${resolution.label.replace(/\s/g, "")}.jpg`;
-    link.href = processedPreview;
+    link.href = finalImage;
     link.click();
   };
 
@@ -132,10 +184,10 @@ const App: React.FC = () => {
         <Header />
 
         <main className="flex flex-col lg:flex-row gap-8 items-center lg:items-start mt-8">
-          <div className="flex-1 w-full flex justify-center">
+          <div className="flex-1 w-full min-w-0 flex justify-center lg:sticky lg:top-8">
             <DropZone
               onImageUpload={handleImageUpload}
-              preview={processedPreview || preview}
+              preview={finalImage || preview}
               onClear={handleClear}
               fileName={fileName}
               currentResolution={`${resolution.width} x ${resolution.height}`}
@@ -146,8 +198,13 @@ const App: React.FC = () => {
             selectedRes={resolution}
             onResChange={setResolution}
             originalRes={originalRes}
-            fitMode={fitMode}
+            fitMode={shownMode}
             onFitModeChange={setFitMode}
+            onAiFill={handleAiFill}
+            aiLoading={aiLoading}
+            aiError={aiError}
+            aiLeft={aiLeft}
+            aiHasGap={!!originalRes && hasGapToFill(originalRes, resolution)}
             alignment={alignment}
             onAlignmentChange={setAlignment}
             bgColor={bgColor}
