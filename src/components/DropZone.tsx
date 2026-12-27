@@ -1,20 +1,45 @@
-import React, { useCallback, useState } from "react";
-import { Upload, X } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Trash2, Upload } from "lucide-react";
+import type { Resolution } from "./Sidebar";
 
 interface DropZoneProps {
   onImageUpload: (file: File) => void;
+  /** The formatted cover, or the original while it is being formatted. */
   preview: string | null;
+  /** The uploaded image, shown as a thumbnail in the toolbar. */
+  original: string | null;
   onClear: () => void;
   fileName: string | null;
-  currentResolution: string;
+  originalRes: Resolution | null;
+  targetRes: Resolution;
+  deviceLabel: string;
+  fitLabel: string;
 }
+
+/**
+ * Height of the device's screen. The subtracted part is everything else above
+ * and below it, so the whole preview is visible without scrolling.
+ */
+const SCREEN_HEIGHT = "clamp(260px, 100dvh - 480px, 460px)";
+/** Device body padding around the screen: sides and the chin below it. */
+const BEZEL = 18;
+const CHIN = 46;
+
+const firstImage = (files: FileList | null | undefined) => {
+  const file = files?.[0];
+  return file && file.type.startsWith("image/") ? file : null;
+};
 
 export const DropZone: React.FC<DropZoneProps> = ({
   onImageUpload,
   preview,
+  original,
   onClear,
   fileName,
-  currentResolution,
+  originalRes,
+  targetRes,
+  deviceLabel,
+  fitLabel,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
 
@@ -31,102 +56,171 @@ export const DropZone: React.FC<DropZoneProps> = ({
     (e: React.DragEvent) => {
       e.preventDefault();
       setIsDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file && file.type.startsWith("image/")) {
-        onImageUpload(file);
-      }
+      const file = firstImage(e.dataTransfer.files);
+      if (file) onImageUpload(file);
     },
     [onImageUpload],
   );
 
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        onImageUpload(file);
-      }
+      const file = firstImage(e.target.files);
+      if (file) onImageUpload(file);
+      // Lets the same file be picked again after it was cleared.
+      e.target.value = "";
     },
     [onImageUpload],
   );
 
-  return (
-    <div className="w-full">
-      <div
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={`relative aspect-3/4 sm:aspect-square lg:aspect-auto lg:h-[calc(100dvh-16rem)] lg:min-h-96 rounded border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center overflow-hidden
-          ${preview ? "border-library-leather/20 bg-library-sepia/20 shadow-inner" : "border-library-green/30 hover:border-library-green/60 bg-library-sepia/30"}
-          ${isDragging ? "border-library-green border-solid bg-library-sepia/50" : ""}
-        `}
-        style={
-          preview
-            ? {
-                backgroundImage: `radial-gradient(circle at 2px 2px, rgba(26, 58, 58, 0.15) 1.5px, transparent 0)`,
-                backgroundSize: "24px 24px",
-              }
-            : {}
-        }
-      >
-        {preview && (
-          <div className="absolute top-0 left-0 right-0 h-15 bg-white/80 backdrop-blur-md border-b border-library-green/10 flex items-center justify-between px-6 z-30 shadow-sm animate-in fade-in slide-in-from-top duration-300">
-            <div className="flex items-center gap-3 overflow-hidden">
-              <span className="text-md font-bold font-serif text-library-green/80 truncate max-w-[200px] sm:max-w-md">
-                {fileName}
-              </span>
-              <div className="h-4 w-px bg-library-green/10" />
-              <span className="text-sm font-mono text-library-green/40 uppercase tracking-wider">
-                {currentResolution}
-              </span>
-            </div>
-            <button
-              onClick={onClear}
-              className="p-2 bg-red-900/10 hover:bg-red-900 text-red-900 hover:text-white rounded-sm transition-all active:scale-90 hover:cursor-pointer"
-              title="Clear Image"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        )}
+  // Pasting an image anywhere on the page uploads it.
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      const file = firstImage(e.clipboardData?.files);
+      if (file) onImageUpload(file);
+    };
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, [onImageUpload]);
 
-        {preview ? (
-          <div className="relative w-full h-full px-4 pb-4 pt-19 group">
-            <div className="w-full h-full drop-shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
-              <img
-                src={preview}
-                alt="Preview"
-                className="w-full h-full object-contain drop-shadow-[0_0_1px_rgba(0,0,0,0.4)]"
-              />
-            </div>
+  const dropHandlers = {
+    onDragOver: handleDragOver,
+    onDragLeave: handleDragLeave,
+    onDrop: handleDrop,
+  };
+
+  if (!preview) {
+    return (
+      <section
+        {...dropHandlers}
+        className={`w-full min-h-[28rem] lg:min-h-[35rem] rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-5 px-6 py-16 text-center transition-colors ${
+          isDragging
+            ? "border-library-green bg-library-sepia"
+            : "border-[#b9b29a] bg-library-panel"
+        }`}
+      >
+        <div className="w-22 h-22 rounded-2xl bg-library-paper border border-library-line text-library-leather flex items-center justify-center">
+          <Upload size={38} className={isDragging ? "animate-bounce" : ""} />
+        </div>
+        <div className="max-w-md space-y-2">
+          <h2 className="text-3xl font-bold leading-tight">
+            Drop a cover to start
+          </h2>
+          <p className="text-[15px] leading-relaxed text-library-muted">
+            Pick your e-reader, frame the image, and download a cover sized
+            exactly for its screen.
+          </p>
+        </div>
+        <label className="relative inline-flex items-center h-13 px-7 rounded-lg bg-library-green text-library-cream text-[15px] font-bold cursor-pointer hover:bg-library-green/90 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-library-leather">
+          Choose an image
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={handleFileInput}
+          />
+        </label>
+        <p className="text-[13px] text-library-muted">
+          JPG, PNG or WebP · up to 10 MB · or paste from clipboard
+        </p>
+      </section>
+    );
+  }
+
+  const res = targetRes.width > 0 && targetRes.height > 0 ? targetRes : null;
+  const ratio = res
+    ? res.width / res.height
+    : originalRes
+      ? originalRes.width / originalRes.height
+      : 3 / 4;
+
+  return (
+    <section
+      {...dropHandlers}
+      aria-label="Preview"
+      className={`w-full flex flex-col rounded-xl border overflow-hidden transition-colors ${
+        isDragging
+          ? "border-library-green bg-library-sepia"
+          : "border-library-line bg-library-panel"
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4.5 py-3.5 bg-library-paper border-b border-library-line">
+        <div className="flex items-center gap-3 min-w-0">
+          {original && (
+            <img
+              src={original}
+              alt=""
+              className="w-8 h-10 rounded-[3px] object-cover shrink-0 shadow-sm"
+            />
+          )}
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="font-serif font-semibold text-[15px] truncate">
+              {fileName}
+            </span>
+            <span className="text-xs text-library-muted tabular-nums">
+              {originalRes && `${originalRes.width} × ${originalRes.height}`}
+              {res && (
+                <>
+                  {" "}
+                  <span aria-hidden="true">→</span>
+                  <span className="sr-only">to</span> {res.width} × {res.height}
+                </>
+              )}
+            </span>
           </div>
-        ) : (
-          <>
-            <div className="p-6 rounded-sm bg-library-sepia text-library-leather mb-6 shadow-sm">
-              <Upload
-                size={48}
-                className={isDragging ? "animate-bounce" : ""}
-              />
-            </div>
-            <div className="text-center space-y-2">
-              <p className="text-xl font-serif font-bold text-library-green">
-                Drop your cover here
-              </p>
-              <p className="text-sm text-library-green/60">
-                PNG, JPG, WebP (Max 10MB)
-              </p>
-            </div>
-            <label className="mt-8 px-8 py-3 bg-library-green text-library-cream rounded-sm font-bold cursor-pointer hover:bg-library-green/90 transition-colors shadow-lg active:scale-95">
-              Browse Files
-              <input
-                type="file"
-                className="hidden"
-                accept="image/*"
-                onChange={handleFileInput}
-              />
-            </label>
-          </>
-        )}
+        </div>
+        <div className="flex gap-2">
+          <label className="relative inline-flex items-center h-10 px-3.5 rounded-lg border border-[#d9d2bb] bg-library-paper text-[13px] font-semibold cursor-pointer hover:border-library-green/40 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-library-leather">
+            Replace
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={handleFileInput}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={onClear}
+            aria-label="Remove image"
+            title="Remove image"
+            className="w-10 h-10 rounded-lg border border-[#d9d2bb] bg-library-paper text-[#8a2c22] flex items-center justify-center cursor-pointer hover:bg-[#8a2c22] hover:text-white hover:border-[#8a2c22] transition-colors"
+          >
+            <Trash2 size={16} />
+          </button>
+        </div>
       </div>
-    </div>
+
+      <div className="flex flex-col items-center justify-center gap-4 px-4 sm:px-6 pt-7 pb-5">
+        <div
+          className="relative box-border rounded-[22px] bg-[#c9cbc0] shadow-[inset_0_1px_0_#e3e4db,0_24px_48px_rgba(26,58,58,0.18),0_2px_6px_rgba(26,58,58,0.12)]"
+          style={{
+            width: `min(${SCREEN_HEIGHT} * ${ratio} + ${BEZEL * 2}px, 100%)`,
+            padding: `${BEZEL}px ${BEZEL}px ${CHIN}px`,
+          }}
+        >
+          <div
+            className="w-full overflow-hidden rounded-[3px] bg-white shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]"
+            style={{ aspectRatio: ratio }}
+          >
+            <img
+              src={preview}
+              alt={`Cover formatted for ${deviceLabel}`}
+              className="w-full h-full object-contain"
+            />
+          </div>
+          <div
+            aria-hidden="true"
+            className="absolute left-1/2 bottom-5 w-14 h-1.5 -ml-7 rounded-full bg-[#b5b8ab]"
+          />
+        </div>
+        <p className="text-[13px] text-library-muted text-center">
+          Preview on{" "}
+          <strong className="text-library-green">{deviceLabel}</strong> ·{" "}
+          {fitLabel}
+        </p>
+      </div>
+    </section>
   );
 };

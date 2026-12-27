@@ -2,6 +2,10 @@ import React, { useState, useEffect, useRef } from "react";
 import { Header } from "./components/Header";
 import { DropZone } from "./components/DropZone";
 import { Sidebar } from "./components/Sidebar";
+import { FIT_LABELS } from "./lib/fitLabels";
+import { HowItWorks } from "./components/HowItWorks";
+import { MobileEditor } from "./components/MobileEditor";
+import { useIsMobile } from "./lib/useIsMobile";
 import type { FitMode, Resolution, Alignment } from "./components/Sidebar";
 import { aiFill, hasGapToFill } from "./lib/aiFill";
 import { aiUsesLeft, recordAiUse } from "./lib/aiUsage";
@@ -20,15 +24,16 @@ const App: React.FC = () => {
   const [fitMode, setFitMode] = useState<FitMode>("fit");
   const [alignment, setAlignment] = useState<Alignment>("mc");
   const [bgColor, setBgColor] = useState("#ffffff");
-  // Paid results, kept per size and alignment so they are never bought twice.
+  // Paid results, kept per size so they are never bought twice.
   const [aiFills, setAiFills] = useState<Record<string, string>>({});
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiLeft, setAiLeft] = useState(aiUsesLeft);
   // Changes with every image, to discard results that arrive too late.
   const imageId = useRef(0);
+  const isMobile = useIsMobile();
 
-  const aiKey = `${resolution.width}x${resolution.height}-${alignment}`;
+  const aiKey = `${resolution.width}x${resolution.height}`;
   const aiResult = fitMode === "ai" ? aiFills[aiKey] : undefined;
   // Without a result for the current size, "ai" is previewed as "fit".
   const shownMode = fitMode === "ai" && !aiResult ? "fit" : fitMode;
@@ -55,7 +60,7 @@ const App: React.FC = () => {
     const id = imageId.current;
     setAiLoading(true);
     try {
-      const result = await aiFill(preview, resolution, alignment);
+      const result = await aiFill(preview, resolution);
       recordAiUse();
       setAiLeft(aiUsesLeft());
       if (id !== imageId.current) return;
@@ -170,58 +175,88 @@ const App: React.FC = () => {
     };
   }, [preview, resolution, fitMode, alignment, bgColor]);
 
+  const downloadName = `cover-${resolution.label.replace(/\s/g, "")}.jpg`;
+
   const processAndDownload = () => {
     if (!finalImage) return;
     const link = document.createElement("a");
-    link.download = `cover-${resolution.label.replace(/\s/g, "")}.jpg`;
+    link.download = downloadName;
     link.href = finalImage;
     link.click();
   };
 
+  const deviceLabel =
+    resolution.label === "Original"
+      ? "original size"
+      : resolution.label === "Custom"
+        ? "custom size"
+        : resolution.label;
+
+  const settings = {
+    selectedRes: resolution,
+    onResChange: setResolution,
+    originalRes,
+    fitMode: shownMode,
+    onFitModeChange: setFitMode,
+    onAiFill: handleAiFill,
+    aiLoading,
+    aiError,
+    aiLeft,
+    aiHasGap: !!originalRes && hasGapToFill(originalRes, resolution),
+    alignment,
+    onAlignmentChange: setAlignment,
+    bgColor,
+    onBgColorChange: setBgColor,
+    onDownload: processAndDownload,
+    downloadName: `${downloadName} · ${resolution.width} × ${resolution.height} px`,
+  };
+
+  // On a phone the editor takes the whole screen, so the preview stays in
+  // view while the settings change.
+  if (isMobile && image && (finalImage || preview)) {
+    return (
+      <MobileEditor
+        {...settings}
+        onImageUpload={handleImageUpload}
+        onClear={handleClear}
+        preview={(finalImage || preview)!}
+        fileName={fileName}
+        deviceLabel={deviceLabel}
+        fitLabel={FIT_LABELS[shownMode]}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-library-cream selection:bg-library-leather/20 text-library-green font-sans antialiased">
-      <div className="max-w-7xl mx-auto px-6 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-7">
         <Header />
 
-        <main className="flex flex-col lg:flex-row gap-8 items-center lg:items-start mt-8">
-          <div className="flex-1 w-full min-w-0 flex justify-center lg:sticky lg:top-8">
+        <main className="flex flex-col lg:flex-row gap-7 items-stretch lg:items-start">
+          <div className="flex-1 w-full min-w-0 lg:sticky lg:top-8">
             <DropZone
               onImageUpload={handleImageUpload}
               preview={finalImage || preview}
+              original={preview}
               onClear={handleClear}
               fileName={fileName}
-              currentResolution={`${resolution.width} x ${resolution.height}`}
+              originalRes={originalRes}
+              targetRes={resolution}
+              deviceLabel={deviceLabel}
+              fitLabel={FIT_LABELS[shownMode]}
             />
           </div>
 
-          <Sidebar
-            selectedRes={resolution}
-            onResChange={setResolution}
-            originalRes={originalRes}
-            fitMode={shownMode}
-            onFitModeChange={setFitMode}
-            onAiFill={handleAiFill}
-            aiLoading={aiLoading}
-            aiError={aiError}
-            aiLeft={aiLeft}
-            aiHasGap={!!originalRes && hasGapToFill(originalRes, resolution)}
-            alignment={alignment}
-            onAlignmentChange={setAlignment}
-            bgColor={bgColor}
-            onBgColorChange={setBgColor}
-            onDownload={processAndDownload}
-            hasImage={!!image}
-          />
+          {image ? <Sidebar {...settings} /> : <HowItWorks />}
         </main>
-
-        <footer className="mt-20 border-t border-library-green/5 pt-10 text-center text-library-green/30 text-xs">
+        <footer className="mt-8 pt-5 border-t border-library-line text-center text-xs text-[#5f7373]">
           <p>
-            © {new Date().getFullYear()} | Coded by{" "}
+            © {new Date().getFullYear()} · Coded by{" "}
             <a
               href="https://gerarddoncel.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-library-green/60 hover:text-library-green transition-colors underline"
+              className="text-library-leather hover:text-library-green transition-colors underline"
             >
               Gerard Doncel
             </a>

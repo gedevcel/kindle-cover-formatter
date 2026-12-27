@@ -1,29 +1,13 @@
 import React from "react";
-import {
-  Maximize2,
-  Move,
-  Palette,
-  Monitor,
-  Settings2,
-  Download,
-  LoaderCircle,
-  Sparkles,
-} from "lucide-react";
+import { Download, LoaderCircle, Sparkles } from "lucide-react";
 import { DeviceSketch } from "./DeviceSketch";
 import type { DeviceShape } from "./DeviceSketch";
+import { FIT_LABELS, alignmentName } from "../lib/fitLabels";
 
 export type FitMode = "fill" | "stretch" | "fit" | "ai";
 export type Resolution = { width: number; height: number; label: string };
 export type Alignment =
-  | "tl"
-  | "tc"
-  | "tr"
-  | "ml"
-  | "mc"
-  | "mr"
-  | "bl"
-  | "bc"
-  | "br";
+  "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br";
 
 type Device = Resolution & { shape: DeviceShape };
 
@@ -86,7 +70,33 @@ const DEVICES: Device[] = [
   },
 ];
 
-interface SidebarProps {
+const FIT_HELP: Record<FitMode, string> = {
+  fit: "Shows the whole cover. Empty space is filled with the background colour.",
+  fill: "Covers the whole screen. Edges of the cover may be cropped.",
+  stretch:
+    "Squeezes the cover to the screen size. Nothing is cropped, but it may look distorted.",
+  ai: "Extends the artwork into the empty space with AI.",
+};
+
+const ALIGNMENTS: Alignment[] = [
+  "tl",
+  "tc",
+  "tr",
+  "ml",
+  "mc",
+  "mr",
+  "bl",
+  "bc",
+  "br",
+];
+const SWATCHES = [
+  { name: "White", hex: "#ffffff" },
+  { name: "Paper", hex: "#f4ecd8" },
+  { name: "Black", hex: "#111111" },
+  { name: "Grey", hex: "#9a9a94" },
+];
+
+export interface SidebarProps {
   selectedRes: Resolution;
   onResChange: (res: Resolution) => void;
   originalRes: Resolution | null;
@@ -104,13 +114,147 @@ interface SidebarProps {
   bgColor: string;
   onBgColorChange: (color: string) => void;
   onDownload: () => void;
-  hasImage: boolean;
+  downloadName: string;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
+const StepHeading: React.FC<{ n: number; children: React.ReactNode }> = ({
+  n,
+  children,
+}) => (
+  <div className="flex items-baseline gap-2.5">
+    <span className="text-xs font-bold text-library-leather tabular-nums">
+      {String(n).padStart(2, "0")}
+    </span>
+    <h2 className="text-lg font-semibold">{children}</h2>
+  </div>
+);
+
+const pillClass =
+  "h-11 rounded-lg border-[1.5px] text-[13px] font-semibold cursor-pointer transition-colors";
+const pillState = (selected: boolean) =>
+  selected
+    ? "bg-library-green border-library-green text-library-cream"
+    : "bg-library-paper border-library-line text-library-green hover:border-library-green/40";
+
+type DevicePickerProps = Pick<
+  SidebarProps,
+  "selectedRes" | "onResChange" | "originalRes"
+> & {
+  /** "row" scrolls sideways, for the narrow mobile settings sheet. */
+  layout?: "grid" | "row";
+};
+
+export const DevicePicker: React.FC<DevicePickerProps> = ({
   selectedRes,
   onResChange,
   originalRes,
+  layout = "grid",
+}) => (
+  <>
+    <div
+      className={
+        layout === "grid"
+          ? "grid grid-cols-3 gap-2"
+          : "flex gap-2 overflow-x-auto -mx-4 px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      }
+    >
+      {DEVICES.map(({ shape, ...res }) => {
+        const selected = selectedRes.label === res.label;
+        return (
+          <button
+            key={res.label}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onResChange(res)}
+            className={`flex flex-col items-center gap-1.5 px-1.5 pt-3 pb-2.5 rounded-lg border-[1.5px] cursor-pointer transition-colors ${
+              layout === "grid" ? "min-h-31" : "shrink-0 w-24 h-28 pt-2"
+            } ${pillState(selected)}`}
+          >
+            <DeviceSketch shape={shape} />
+            <span
+              className={`flex-1 flex items-center text-center font-semibold leading-tight ${layout === "grid" ? "text-xs" : "text-[11px]"}`}
+            >
+              {res.label}
+            </span>
+            <span
+              className={`tabular-nums whitespace-nowrap ${layout === "grid" ? "text-[11px]" : "text-[10px]"} ${selected ? "text-[#c8d6d0]" : "text-library-muted"}`}
+            >
+              {res.width}×{res.height}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+    <div className="grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        aria-pressed={selectedRes.label === "Original"}
+        onClick={() => originalRes && onResChange(originalRes)}
+        className={`${pillClass} ${pillState(selectedRes.label === "Original")}`}
+      >
+        Keep original size
+      </button>
+      <button
+        type="button"
+        aria-pressed={selectedRes.label === "Custom"}
+        onClick={() =>
+          onResChange({
+            width: originalRes?.width || 0,
+            height: originalRes?.height || 0,
+            label: "Custom",
+          })
+        }
+        className={`${pillClass} ${pillState(selectedRes.label === "Custom")}`}
+      >
+        Custom size…
+      </button>
+    </div>
+
+    {selectedRes.label === "Custom" && (
+      <div className="grid grid-cols-2 gap-3">
+        {(["width", "height"] as const).map((side) => (
+          <div key={side} className="flex flex-col gap-1">
+            <label
+              htmlFor={`custom-${side}`}
+              className="text-xs font-semibold text-library-muted capitalize"
+            >
+              {side} (px)
+            </label>
+            <input
+              id={`custom-${side}`}
+              type="number"
+              inputMode="numeric"
+              value={selectedRes[side] || ""}
+              onChange={(e) => {
+                const val = parseInt(e.target.value) || 0;
+                onResChange({
+                  ...selectedRes,
+                  [side]: Math.min(val, 5000),
+                });
+              }}
+              max={5000}
+              min={0}
+              className="h-11 w-full rounded-lg border-[1.5px] border-library-line bg-library-paper px-3 text-sm tabular-nums outline-none focus:border-library-green/50"
+            />
+          </div>
+        ))}
+      </div>
+    )}
+  </>
+);
+
+type FitPickerProps = Pick<
+  SidebarProps,
+  | "fitMode"
+  | "onFitModeChange"
+  | "onAiFill"
+  | "aiLoading"
+  | "aiError"
+  | "aiLeft"
+  | "aiHasGap"
+>;
+
+export const FitPicker: React.FC<FitPickerProps> = ({
   fitMode,
   onFitModeChange,
   onAiFill,
@@ -118,263 +262,248 @@ export const Sidebar: React.FC<SidebarProps> = ({
   aiError,
   aiLeft,
   aiHasGap,
-  alignment,
-  onAlignmentChange,
-  bgColor,
-  onBgColorChange,
-  onDownload,
-  hasImage,
 }) => {
-  const optionClass = (selected: boolean) =>
-    `rounded-sm transition-all border cursor-pointer ${
-      selected
-        ? "bg-library-green text-library-cream border-library-green shadow-md"
-        : "bg-white/50 border-library-green/10 hover:border-library-green/30 text-library-green/70"
-    }`;
+  const aiDisabled = aiLoading || !aiHasGap || aiLeft <= 0;
 
-  return (
-    <aside className="w-full lg:w-96 shrink-0 bg-white/50 backdrop-blur-md border border-library-green/10 rounded p-6 shadow-xl flex flex-col gap-6 h-fit sticky top-8">
-      <div className={!hasImage ? "opacity-40 pointer-events-none" : ""}>
-        <h3 className="text-xs font-bold uppercase tracking-widest text-library-green/40 mb-4 flex items-center gap-2">
-          <Monitor size={14} /> Size and Resolution
-        </h3>
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            disabled={!hasImage}
-            aria-pressed={selectedRes.label === "Original"}
-            onClick={() => originalRes && onResChange(originalRes)}
-            className={`px-4 py-3 flex justify-between items-center gap-4 ${optionClass(selectedRes.label === "Original")}`}
-          >
-            <span className="text-xs font-semibold">Original Dimensions</span>
-            {originalRes && (
-              <span className="text-[11px] font-mono opacity-60">
-                {originalRes.width} x {originalRes.height}
-              </span>
-            )}
-          </button>
-
-          <div className="grid grid-cols-3 gap-2">
-            {DEVICES.map(({ shape, ...res }) => (
-              <button
-                key={res.label}
-                type="button"
-                disabled={!hasImage}
-                aria-pressed={selectedRes.label === res.label}
-                onClick={() => onResChange(res)}
-                className={`px-1.5 py-2.5 flex flex-col items-center ${optionClass(selectedRes.label === res.label)}`}
-              >
-                <DeviceSketch shape={shape} />
-                <span className="mt-2 flex-1 flex items-center text-center text-[11px] font-semibold leading-tight">
-                  {res.label}
-                </span>
-                <span className="mt-1 text-[10px] font-mono opacity-60 whitespace-nowrap">
-                  {res.width}x{res.height}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            disabled={!hasImage}
-            aria-pressed={selectedRes.label === "Custom"}
-            onClick={() =>
-              onResChange({
-                width: originalRes?.width || 0,
-                height: originalRes?.height || 0,
-                label: "Custom",
-              })
-            }
-            className={`px-4 py-3 flex items-center justify-between ${optionClass(selectedRes.label === "Custom")}`}
-          >
-            <span className="text-xs font-semibold">Custom Resolution</span>
-            <Settings2 size={14} className="opacity-40" />
-          </button>
-
-          {selectedRes.label === "Custom" && (
-            <div className="grid grid-cols-2 gap-3 mt-1 animate-in fade-in slide-in-from-top-2 duration-300 px-1">
-              <div className="space-y-1">
-                <label htmlFor="custom-width" className="text-[10px] font-bold uppercase tracking-widest text-library-green/40 px-1">
-                  Width
-                </label>
-                <input
-                  id="custom-width"
-                  type="number"
-                  value={selectedRes.width || ""}
-                  onChange={(e) => {
-                    const val = parseInt(e.target.value) || 0;
-                    onResChange({
-                      ...selectedRes,
-                      width: Math.min(val, 5000),
-                    });
-                  }}
-                  max={5000}
-                  min={0}
-                  className="w-full bg-white/50 border border-library-green/10 rounded-sm px-3 py-2 text-sm font-mono text-library-green outline-none focus:border-library-green/30 cursor-text"
-                />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="custom-height" className="text-[10px] font-bold uppercase tracking-widest text-library-green/40 px-1">
-                  Height
-                </label>
-                <input
-                  id="custom-height"
-                  type="number"
-                  value={selectedRes.height || ""}
-                  onChange={(e) => {
-                    const val = parseInt(e.target.value) || 0;
-                    onResChange({
-                      ...selectedRes,
-                      height: Math.min(val, 5000),
-                    });
-                  }}
-                  max={5000}
-                  min={0}
-                  className="w-full bg-white/50 border border-library-green/10 rounded-sm px-3 py-2 text-sm font-mono text-library-green outline-none focus:border-library-green/30 cursor-text"
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className={!hasImage ? "opacity-40 pointer-events-none" : ""}>
-        <h3 className="text-xs font-bold uppercase tracking-widest text-library-green/40 mb-4 flex items-center gap-2">
-          <Maximize2 size={14} /> Fit Mode
-        </h3>
-        <div className="flex bg-library-sepia/50 p-1 rounded-sm">
-          {(["fit", "stretch", "fill"] as FitMode[]).map((mode) => (
-            <button
-              key={mode}
-              disabled={!hasImage}
-              onClick={() => onFitModeChange(mode)}
-              className={`flex-1 py-2 px-3 rounded-sm capitalize text-sm font-bold transition-all cursor-pointer ${
-                fitMode === mode
-                  ? "bg-white text-library-green shadow-sm"
-                  : "text-library-green/40 hover:text-library-green/60"
-              }`}
-            >
-              {mode}
-            </button>
-          ))}
-        </div>
-
+  const aiStatus = aiError ? (
+    <span role="alert" className="text-red-800">
+      {aiError}
+    </span>
+  ) : !aiHasGap ? (
+    "Pick a size with empty space around the cover to use AI fill."
+  ) : aiLeft <= 0 ? (
+    "You have used all your AI fills for today."
+  ) : (
+    <>
+      {Number.isFinite(aiLeft) &&
+        `${aiLeft} AI ${aiLeft === 1 ? "fill" : "fills"} left today. `}
+      {fitMode === "ai" && !aiLoading && (
         <button
           type="button"
-          disabled={!hasImage || aiLoading || !aiHasGap || aiLeft <= 0}
-          aria-pressed={fitMode === "ai"}
-          aria-busy={aiLoading}
-          onClick={() => onAiFill()}
-          className={`mt-2 w-full py-2.5 rounded-sm text-sm font-bold text-white flex items-center justify-center gap-2 bg-linear-to-r from-violet-600 via-fuchsia-600 to-orange-500 transition-all shadow-md cursor-pointer hover:brightness-110 disabled:cursor-not-allowed ${
-            aiLoading ? "animate-pulse" : "disabled:opacity-40"
+          onClick={() => onAiFill(true)}
+          className="font-semibold underline cursor-pointer hover:text-library-green"
+        >
+          Generate again
+        </button>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      <div
+        role="group"
+        aria-label="Fit mode"
+        className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-library-sepia"
+      >
+        {(Object.keys(FIT_LABELS) as FitMode[]).map((mode) => {
+          const selected = fitMode === mode;
+          const isAi = mode === "ai";
+          return (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={selected}
+              aria-busy={isAi && aiLoading}
+              disabled={isAi && aiDisabled && !selected}
+              onClick={() => (isAi ? onAiFill() : onFitModeChange(mode))}
+              className={`h-10 rounded-md text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
+                selected
+                  ? "bg-library-paper text-library-green shadow-[0_1px_3px_rgba(26,58,58,0.18)]"
+                  : "text-library-muted hover:text-library-green"
+              }`}
+            >
+              {isAi &&
+                (aiLoading ? (
+                  <LoaderCircle size={14} className="animate-spin" />
+                ) : (
+                  <Sparkles size={14} />
+                ))}
+              {isAi && aiLoading ? "Filling…" : FIT_LABELS[mode]}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[13px] leading-normal text-library-muted">
+        {FIT_HELP[fitMode]}
+        <span className="block mt-1 text-xs">{aiStatus}</span>
+      </p>
+    </>
+  );
+};
+
+type PositionPickerProps = Pick<
+  SidebarProps,
+  "alignment" | "onAlignmentChange"
+> & {
+  /** Bigger cells, easier to tap on a phone. */
+  large?: boolean;
+};
+
+export const PositionPicker: React.FC<PositionPickerProps> = ({
+  alignment,
+  onAlignmentChange,
+  large = false,
+}) => (
+  <div
+    role="group"
+    aria-label="Position"
+    className={`grid grid-cols-3 gap-1 p-1.5 rounded-lg bg-library-sepia shrink-0 ${large ? "w-42" : "w-34"}`}
+  >
+    {ALIGNMENTS.map((pos) => {
+      const selected = alignment === pos;
+      return (
+        <button
+          key={pos}
+          type="button"
+          aria-label={alignmentName(pos)}
+          title={alignmentName(pos)}
+          aria-pressed={selected}
+          onClick={() => onAlignmentChange(pos)}
+          className={`${large ? "h-12" : "h-9"} rounded-md border flex items-center justify-center cursor-pointer transition-colors ${
+            selected
+              ? "bg-library-green border-library-green"
+              : "bg-library-paper border-[#e0d8c0] hover:border-library-green/40"
           }`}
         >
-          {aiLoading ? (
-            <LoaderCircle size={16} className="animate-spin" />
-          ) : (
-            <Sparkles size={16} />
-          )}
-          {aiLoading ? "Filling..." : "Fill with AI"}
+          <span
+            className={`w-2 h-2 rounded-[2px] ${selected ? "bg-library-cream" : "bg-[#c9c0a6]"}`}
+          />
         </button>
+      );
+    })}
+  </div>
+);
 
-        <div className="mt-2 text-[11px] leading-snug text-library-green/60">
-          {aiError ? (
-            <p role="alert" className="text-red-800">
-              {aiError}
-            </p>
-          ) : hasImage && !aiHasGap ? (
-            <p>Pick a size with empty space around the cover to use AI.</p>
-          ) : aiLeft <= 0 ? (
-            <p>You have used all your AI fills for today.</p>
-          ) : (
-            <p>
-              {Number.isFinite(aiLeft) &&
-                `${aiLeft} ${aiLeft === 1 ? "use" : "uses"} left today. `}
-              {fitMode === "ai" && !aiLoading && (
-                <button
-                  type="button"
-                  onClick={() => onAiFill(true)}
-                  className="font-semibold underline cursor-pointer hover:text-library-green"
-                >
-                  Generate again
-                </button>
-              )}
-            </p>
-          )}
-        </div>
-      </div>
+type BackgroundPickerProps = Pick<
+  SidebarProps,
+  "bgColor" | "onBgColorChange"
+> & {
+  /** One row with the label beside the swatches and no hex code. */
+  inline?: boolean;
+};
 
-      <div className="grid grid-cols-[auto_1fr] gap-8">
-        <div className={!hasImage ? "opacity-40 pointer-events-none" : ""}>
-          <h3 className="text-xs font-bold uppercase tracking-widest text-library-green/40 mb-4 flex items-center gap-2">
-            <Move size={14} /> Alignment
-          </h3>
-          <div className="grid grid-cols-3 gap-1 w-fit bg-library-sepia/30 p-1 rounded-sm">
-            {(
-              [
-                "tl",
-                "tc",
-                "tr",
-                "ml",
-                "mc",
-                "mr",
-                "bl",
-                "bc",
-                "br",
-              ] as Alignment[]
-            ).map((pos) => (
-              <button
-                key={pos}
-                disabled={!hasImage}
-                onClick={() => onAlignmentChange(pos)}
-                className={`w-6 h-6 rounded-sm border transition-all cursor-pointer ${
-                  alignment === pos
-                    ? "bg-library-green border-library-green"
-                    : "bg-white/50 border-library-green/10 hover:border-library-green/30"
-                }`}
+export const BackgroundPicker: React.FC<BackgroundPickerProps> = ({
+  bgColor,
+  onBgColorChange,
+  inline = false,
+}) => {
+  const isCustomColor = !SWATCHES.some((s) => s.hex === bgColor.toLowerCase());
+  return (
+    <div
+      className={
+        inline
+          ? "flex items-center gap-2"
+          : "flex flex-col gap-2.5 flex-[1_1_160px]"
+      }
+    >
+      <span className="text-xs font-semibold text-library-muted shrink-0">
+        Background
+      </span>
+      <div
+        role="group"
+        aria-label="Background colour"
+        className={inline ? "flex gap-1.5" : "flex flex-wrap gap-2"}
+      >
+        {SWATCHES.map((s) => {
+          const selected = bgColor.toLowerCase() === s.hex;
+          return (
+            <button
+              key={s.hex}
+              type="button"
+              aria-label={s.name}
+              title={s.name}
+              aria-pressed={selected}
+              onClick={() => onBgColorChange(s.hex)}
+              className={`w-11 h-11 shrink-0 p-[3px] rounded-lg border-2 bg-library-paper cursor-pointer ${selected ? "border-library-green" : "border-library-line hover:border-library-green/40"}`}
+            >
+              <span
+                className="block w-full h-full rounded-md shadow-[inset_0_0_0_1px_rgba(26,58,58,0.15)]"
+                style={{ background: s.hex }}
               />
-            ))}
-          </div>
-        </div>
+            </button>
+          );
+        })}
+        <label
+          title="Custom colour"
+          className={`relative w-11 h-11 shrink-0 p-[3px] rounded-lg border-2 bg-library-paper cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-library-leather ${isCustomColor ? "border-library-green" : "border-library-line hover:border-library-green/40"}`}
+        >
+          <span
+            className="block w-full h-full rounded-md shadow-[inset_0_0_0_1px_rgba(26,58,58,0.15)]"
+            style={{
+              background: isCustomColor
+                ? bgColor
+                : "conic-gradient(#e57373, #ffd54f, #81c784, #64b5f6, #ba68c8, #e57373)",
+            }}
+          />
+          <input
+            type="color"
+            aria-label="Custom colour"
+            value={bgColor}
+            onChange={(e) => onBgColorChange(e.target.value)}
+            className="absolute inset-0 opacity-0 cursor-pointer"
+          />
+        </label>
+      </div>
+      {!inline && (
+        <span className="text-xs text-library-muted tabular-nums uppercase">
+          {bgColor}
+        </span>
+      )}
+    </div>
+  );
+};
 
-        {fitMode === "fit" && (
-          <div className={!hasImage ? "opacity-40 pointer-events-none" : ""}>
-            <h3 className="text-xs font-bold uppercase tracking-widest text-library-green/40 mb-4 flex items-center gap-2">
-              <Palette size={14} /> Background Fill
-            </h3>
-            <div className="flex items-center gap-4 p-3 bg-white/50 rounded-sm border border-library-green/5">
-              <div className="relative w-8 h-8 overflow-hidden rounded-sm border border-library-green/10">
-                <input
-                  type="color"
-                  disabled={!hasImage}
-                  value={bgColor}
-                  onChange={(e) => onBgColorChange(e.target.value)}
-                  className="absolute inset-[-50%] w-[200%] h-[200%] cursor-pointer border-none bg-transparent"
-                />
-              </div>
-              <span className="text-sm font-mono text-library-green/60 uppercase">
-                {bgColor}
+export const DownloadButton: React.FC<{ onDownload: () => void }> = ({
+  onDownload,
+}) => (
+  <button
+    type="button"
+    onClick={onDownload}
+    className="h-13 w-full rounded-lg bg-library-leather text-white text-[15px] font-bold flex items-center justify-center gap-2.5 shadow-[0_6px_16px_rgba(93,64,55,0.25)] cursor-pointer hover:bg-library-leather/90 active:scale-[0.98] transition-all"
+  >
+    <Download size={18} />
+    Download JPG
+  </button>
+);
+
+export const Sidebar: React.FC<SidebarProps> = (props) => {
+  const { fitMode, onDownload, downloadName } = props;
+  return (
+    <aside
+      aria-label="Settings"
+      className="w-full lg:w-[420px] shrink-0 flex flex-col rounded-xl border border-library-line bg-library-paper"
+    >
+      <section className="p-5.5 pb-6 flex flex-col gap-3.5 border-b border-[#efe9d6]">
+        <StepHeading n={1}>Choose your device</StepHeading>
+        <DevicePicker {...props} />
+      </section>
+
+      <section className="p-5.5 pb-6 flex flex-col gap-3.5 border-b border-[#efe9d6]">
+        <StepHeading n={2}>Frame the cover</StepHeading>
+        <FitPicker {...props} />
+
+        {/* Stretch and AI fill use the whole screen, so there is nothing to place. */}
+        {(fitMode === "fit" || fitMode === "fill") && (
+          <div className="flex flex-wrap gap-6 pt-1">
+            <div className="flex flex-col gap-2.5">
+              <span className="text-xs font-semibold text-library-muted">
+                Position
               </span>
+              <PositionPicker {...props} />
             </div>
+            {fitMode === "fit" && <BackgroundPicker {...props} />}
           </div>
         )}
-      </div>
+      </section>
 
-      <button
-        disabled={!hasImage}
-        onClick={onDownload}
-        className={`w-full py-4 rounded-sm font-bold flex items-center justify-center gap-2 transition-all shadow-lg
-          ${
-            hasImage
-              ? "bg-library-leather text-white hover:bg-library-leather/90 active:scale-95 cursor-pointer"
-              : "bg-library-green/10 text-library-green/30 cursor-not-allowed shadow-none"
-          }
-        `}
-      >
-        <Download size={20} />
-        Download Image
-      </button>
+      <section className="p-5.5 flex flex-col gap-3.5">
+        <StepHeading n={3}>Download</StepHeading>
+        <DownloadButton onDownload={onDownload} />
+        <p className="text-xs text-library-muted text-center tabular-nums break-all">
+          {downloadName}
+        </p>
+      </section>
     </aside>
   );
 };

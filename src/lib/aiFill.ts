@@ -1,4 +1,4 @@
-import type { Alignment, Resolution } from "../components/Sidebar";
+import type { Resolution } from "../components/Sidebar";
 
 /** 1 MP is enough for the filled area and keeps requests small and fast. */
 const MAX_PIXELS = 1_000_000;
@@ -25,25 +25,19 @@ const createCanvas = (width: number, height: number) => {
   return { canvas, ctx };
 };
 
-/** Where the whole cover sits inside the target, as in the "fit" mode. */
-const placeCover = (image: Size, target: Size, alignment: Alignment) => {
+/** Where the whole cover sits inside the target: as big as fits, centred. */
+const placeCover = (image: Size, target: Size) => {
   const scale = Math.min(
     target.width / image.width,
     target.height / image.height,
   );
   const width = image.width * scale;
   const height = image.height * scale;
-  const gapX = target.width - width;
-  const gapY = target.height - height;
   return {
     width,
     height,
-    x: alignment.endsWith("l") ? 0 : alignment.endsWith("r") ? gapX : gapX / 2,
-    y: alignment.startsWith("t")
-      ? 0
-      : alignment.startsWith("b")
-        ? gapY
-        : gapY / 2,
+    x: (target.width - width) / 2,
+    y: (target.height - height) / 2,
   };
 };
 
@@ -57,10 +51,9 @@ export const hasGapToFill = (image: Size, target: Size) => {
 export const aiFill = async (
   src: string,
   target: Resolution,
-  alignment: Alignment,
 ): Promise<string> => {
   const image = await loadImage(src);
-  const cover = placeCover(image, target, alignment);
+  const cover = placeCover(image, target);
 
   // Work on a smaller canvas whose sides are multiples of 16, as the model
   // expects. The result is stretched back to the target size afterwards.

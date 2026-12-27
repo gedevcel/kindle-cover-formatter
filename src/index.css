@@ -11,6 +11,10 @@
   --color-library-cream: #fdfcf0;
   --color-library-sepia: #f4ecd8;
   --color-library-leather: #5d4037;
+  --color-library-paper: #fffef8;
+  --color-library-panel: #f7f1df;
+  --color-library-line: #e6e0cc;
+  --color-library-muted: #4a6262;
 }
 
 body {
