@@ -308,7 +308,7 @@ const AiFillConfirm: React.FC<
     );
   }
 
-  if (aiHasGap && !aiHasResult && (aiLeft > 0 || aiLoading))
+  if (aiHasGap && (aiLoading || (!aiHasResult && aiLeft > 0)))
     action = (
       <button
         type="button"
@@ -343,7 +343,7 @@ const AiFillConfirm: React.FC<
 };
 
 export const FitPicker: React.FC<FitPickerProps> = (props) => {
-  const { fitMode, onFitModeChange, aiLoading } = props;
+  const { fitMode, onFitModeChange } = props;
   return (
     <>
       <div
@@ -353,7 +353,6 @@ export const FitPicker: React.FC<FitPickerProps> = (props) => {
       >
         {(Object.keys(FIT_LABELS) as FitMode[]).map((mode) => {
           const selected = fitMode === mode;
-          const isAi = mode === "ai";
           return (
             <button
               key={mode}
@@ -366,12 +365,7 @@ export const FitPicker: React.FC<FitPickerProps> = (props) => {
                   : "text-library-muted hover:text-library-green"
               }`}
             >
-              {isAi &&
-                (aiLoading ? (
-                  <LoaderCircle size={14} className="animate-spin" />
-                ) : (
-                  <Sparkles size={14} />
-                ))}
+              {mode === "ai" && <Sparkles size={14} aria-hidden="true" />}
               {FIT_LABELS[mode]}
             </button>
           );
