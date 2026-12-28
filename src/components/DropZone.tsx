@@ -112,7 +112,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
             exactly for its screen.
           </p>
         </div>
-        <label className="relative inline-flex items-center h-13 px-7 rounded-lg bg-library-green text-library-cream text-[15px] font-bold cursor-pointer hover:bg-library-green/90 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-library-leather">
+        <label className="relative inline-flex items-center h-13 px-7 rounded-sm bg-library-green text-library-cream text-[15px] font-bold cursor-pointer hover:bg-library-green/90 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-library-leather">
           Choose an image
           <input
             type="file"
@@ -171,7 +171,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
           </div>
         </div>
         <div className="flex gap-2">
-          <label className="relative inline-flex items-center h-10 px-3.5 rounded-lg border border-[#d9d2bb] bg-library-paper text-[13px] font-semibold cursor-pointer hover:border-library-green/40 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-library-leather">
+          <label className="relative inline-flex items-center h-10 px-3.5 rounded-sm border border-[#d9d2bb] bg-library-paper text-[13px] font-semibold cursor-pointer hover:border-library-green/40 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-library-leather">
             Replace
             <input
               type="file"
@@ -185,7 +185,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
             onClick={onClear}
             aria-label="Remove image"
             title="Remove image"
-            className="w-10 h-10 rounded-lg border border-[#d9d2bb] bg-library-paper text-[#8a2c22] flex items-center justify-center cursor-pointer hover:bg-[#8a2c22] hover:text-white hover:border-[#8a2c22] transition-colors"
+            className="w-10 h-10 rounded-sm border border-[#d9d2bb] bg-library-paper text-[#8a2c22] flex items-center justify-center cursor-pointer hover:bg-[#8a2c22] hover:text-white hover:border-[#8a2c22] transition-colors"
           >
             <Trash2 size={16} />
           </button>

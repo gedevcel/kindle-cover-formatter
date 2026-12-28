@@ -9,7 +9,7 @@ import {
 } from "./Sidebar";
 import type { Resolution, SidebarProps } from "./Sidebar";
 import { InstructionsModal } from "./InstructionsModal";
-import { alignmentName } from "../lib/fitLabels";
+import { FIT_LABELS, alignmentName } from "../lib/fitLabels";
 
 type MobileEditorProps = SidebarProps & {
   onImageUpload: (file: File) => void;
@@ -71,7 +71,7 @@ export const MobileEditor: React.FC<MobileEditorProps> = (props) => {
   };
 
   const iconButton =
-    "w-11 h-11 rounded-lg flex items-center justify-center cursor-pointer transition-colors active:bg-library-sepia";
+    "w-11 h-11 rounded-sm flex items-center justify-center cursor-pointer transition-colors active:bg-library-sepia";
 
   return (
     <div className="fixed inset-0 flex flex-col h-dvh bg-library-panel text-library-green">
@@ -155,7 +155,7 @@ export const MobileEditor: React.FC<MobileEditorProps> = (props) => {
         <div
           role="tablist"
           aria-label="Settings"
-          className="grid grid-cols-3 gap-1 mx-4 mt-4 p-1 rounded-lg bg-library-sepia"
+          className="grid grid-cols-3 gap-1 mx-4 mt-4 p-1 rounded-md bg-library-sepia"
         >
           {TABS.map((t) => {
             const selected = tab === t.id;
@@ -168,7 +168,7 @@ export const MobileEditor: React.FC<MobileEditorProps> = (props) => {
                 aria-selected={selected}
                 aria-controls="settings-panel"
                 onClick={() => setTab(t.id)}
-                className={`h-10 rounded-md text-[13px] font-semibold cursor-pointer transition-colors ${
+                className={`h-10 rounded-sm text-[13px] font-semibold cursor-pointer transition-colors ${
                   selected
                     ? "bg-library-paper text-library-green shadow-[0_1px_3px_rgba(26,58,58,0.18)]"
                     : "text-library-muted"
@@ -200,7 +200,9 @@ export const MobileEditor: React.FC<MobileEditorProps> = (props) => {
               <div className="flex items-center gap-4">
                 <PositionPicker {...props} large />
                 <div className="flex flex-col gap-1.5">
-                  <strong className="text-sm">{alignmentName(alignment)}</strong>
+                  <strong className="text-sm">
+                    {alignmentName(alignment)}
+                  </strong>
                   <p className="text-xs leading-snug text-library-muted">
                     Choose where the cover sits on the screen when it doesn't
                     fill it all.
@@ -209,8 +211,8 @@ export const MobileEditor: React.FC<MobileEditorProps> = (props) => {
               </div>
             ) : (
               <p className="text-[13px] leading-normal text-library-muted">
-                {fitLabel} uses the whole screen, so there is nothing to
-                position. Switch to Fit or Fill in the Fit tab to place the
+                {FIT_LABELS[fitMode]} uses the whole screen, so there is nothing
+                to position. Switch to Fit or Fill in the Fit tab to place the
                 cover.
               </p>
             ))}

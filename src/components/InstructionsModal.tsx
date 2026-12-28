@@ -25,13 +25,13 @@ export const InstructionsModal: React.FC<{
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       <div
         className="absolute inset-0 bg-library-green/40 backdrop-blur-sm animate-in fade-in duration-300"
         onClick={() => onClose()}
       />
-      <div className="relative w-full max-w-2xl bg-library-cream border border-library-green/10 rounded-sm shadow-2xl overflow-hidden animate-in zoom-in-95 fade-in duration-300">
-        <div className="bg-library-sepia px-5 py-4 sm:px-8 sm:py-6 flex items-center justify-between border-b border-library-green/5">
+      <div className="relative w-full max-w-2xl max-h-full flex flex-col bg-library-cream border border-library-green/10 rounded-sm shadow-2xl overflow-hidden animate-in zoom-in-95 fade-in duration-300">
+        <div className="bg-library-sepia shrink-0 pl-4 pr-2 py-1.5 sm:px-8 sm:py-6 flex items-center justify-between border-b border-library-green/5">
           <div className="flex items-center gap-3">
             <Book className="text-library-leather" size={24} />
             <h2 className="text-xl font-black font-serif text-library-green">
@@ -40,19 +40,20 @@ export const InstructionsModal: React.FC<{
           </div>
           <button
             onClick={() => onClose()}
-            className="p-2 hover:bg-library-leather/10 rounded-sm text-library-green/40 hover:text-library-leather transition-all cursor-pointer"
+            aria-label="Close"
+            className="p-2.5 sm:p-2 hover:bg-library-leather/10 rounded-sm text-library-green/40 hover:text-library-leather transition-all cursor-pointer"
           >
             <X size={24} />
           </button>
         </div>
 
-        <div className="px-5 py-6 sm:px-8 sm:py-8 overflow-y-auto max-h-[75vh]">
-          <div className="space-y-6 sm:space-y-8">
+        <div className="px-4 py-3.5 sm:px-8 sm:py-8 overflow-y-auto min-h-0 sm:max-h-[75vh]">
+          <div className="space-y-3.5 sm:space-y-8">
             <section>
-              <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-library-leather/60 mb-4 px-1">
+              <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-library-leather/60 mb-2.5 sm:mb-4 sm:px-1">
                 How to use this tool
               </h3>
-              <div className="grid gap-3">
+              <div className="grid gap-2 sm:gap-3">
                 {[
                   "Upload your book cover image (JPG, PNG).",
                   "Select your e-reader model from the list or set a custom size.",
@@ -61,12 +62,12 @@ export const InstructionsModal: React.FC<{
                 ].map((step, i) => (
                   <div
                     key={i}
-                    className="flex gap-3 sm:gap-4 p-3 sm:p-4 bg-white/40 rounded-sm border border-library-green/5"
+                    className="flex gap-2.5 sm:gap-4 sm:p-4 sm:bg-white/40 rounded-sm sm:border border-library-green/5"
                   >
-                    <span className="shrink-0 w-6 h-6 rounded-sm bg-library-green text-library-cream text-[10px] font-bold flex items-center justify-center">
+                    <span className="shrink-0 w-5 h-5 sm:w-6 sm:h-6 rounded-sm bg-library-green text-library-cream text-[10px] font-bold flex items-center justify-center">
                       {i + 1}
                     </span>
-                    <p className="text-sm font-medium leading-relaxed text-library-green/80">
+                    <p className="text-[13px] sm:text-sm font-medium leading-snug sm:leading-relaxed text-library-green/80">
                       {step}
                     </p>
                   </div>
@@ -74,20 +75,20 @@ export const InstructionsModal: React.FC<{
               </div>
             </section>
 
-            <section className="bg-library-leather/5 p-4 sm:p-6 rounded-sm border border-library-leather/10">
-              <div className="flex items-center gap-3 mb-4">
-                <CheckCircle2 size={20} className="text-library-leather" />
+            <section className="bg-library-leather/5 p-3 sm:p-6 rounded-sm border border-library-leather/10">
+              <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
+                <CheckCircle2 size={20} className="shrink-0 text-library-leather" />
                 <h3 className="text-md font-semibold text-library-green">
                   Applying to your E-Reader
                 </h3>
               </div>
-              <div className="space-y-4 text-sm leading-relaxed text-library-green/70">
+              <div className="space-y-2 sm:space-y-4 text-[13px] sm:text-sm leading-snug sm:leading-relaxed text-library-green/70">
                 <p>
                   To ensure your covers show up correctly on your device, we
                   highly recommend using
                   <strong className="text-library-green"> Calibre</strong>.
                 </p>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5 sm:gap-2">
                   <a
                     href="https://calibre-ebook.com/"
                     target="_blank"
@@ -111,7 +112,7 @@ export const InstructionsModal: React.FC<{
           </div>
         </div>
 
-        <div className="bg-white/40 px-5 py-4 sm:px-8 sm:py-5 flex justify-end gap-3 border-t border-library-green/5">
+        <div className="shrink-0 hidden sm:flex bg-white/40 px-8 py-5 justify-end gap-3 border-t border-library-green/5">
           <button
             onClick={() => onClose()}
             className="px-6 py-2 bg-library-leather text-white rounded-sm font-bold text-sm shadow-lg hover:bg-library-leather/90 active:scale-95 transition-all cursor-pointer"

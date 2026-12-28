@@ -5,6 +5,7 @@ import { Sidebar } from "./components/Sidebar";
 import { FIT_LABELS } from "./lib/fitLabels";
 import { HowItWorks } from "./components/HowItWorks";
 import { MobileEditor } from "./components/MobileEditor";
+import { MobileWelcome } from "./components/MobileWelcome";
 import { useIsMobile } from "./lib/useIsMobile";
 import type { FitMode, Resolution, Alignment } from "./components/Sidebar";
 import { aiFill, hasGapToFill } from "./lib/aiFill";
@@ -35,8 +36,6 @@ const App: React.FC = () => {
 
   const aiKey = `${resolution.width}x${resolution.height}`;
   const aiResult = fitMode === "ai" ? aiFills[aiKey] : undefined;
-  // Without a result for the current size, "ai" is previewed as "fit".
-  const shownMode = fitMode === "ai" && !aiResult ? "fit" : fitMode;
   const finalImage = aiResult ?? processedPreview;
 
   const resetAi = () => {
@@ -192,17 +191,23 @@ const App: React.FC = () => {
         ? "custom size"
         : resolution.label;
 
+  const fitLabel =
+    fitMode === "ai" && !aiResult
+      ? "AI fill not generated yet"
+      : FIT_LABELS[fitMode];
+
   const settings = {
     selectedRes: resolution,
     onResChange: setResolution,
     originalRes,
-    fitMode: shownMode,
+    fitMode,
     onFitModeChange: setFitMode,
     onAiFill: handleAiFill,
     aiLoading,
     aiError,
     aiLeft,
     aiHasGap: !!originalRes && hasGapToFill(originalRes, resolution),
+    aiHasResult: !!aiFills[aiKey],
     alignment,
     onAlignmentChange: setAlignment,
     bgColor,
@@ -222,9 +227,13 @@ const App: React.FC = () => {
         preview={(finalImage || preview)!}
         fileName={fileName}
         deviceLabel={deviceLabel}
-        fitLabel={FIT_LABELS[shownMode]}
+        fitLabel={fitLabel}
       />
     );
+  }
+
+  if (isMobile && !image) {
+    return <MobileWelcome onImageUpload={handleImageUpload} />;
   }
 
   return (
@@ -243,7 +252,7 @@ const App: React.FC = () => {
               originalRes={originalRes}
               targetRes={resolution}
               deviceLabel={deviceLabel}
-              fitLabel={FIT_LABELS[shownMode]}
+              fitLabel={fitLabel}
             />
           </div>
 

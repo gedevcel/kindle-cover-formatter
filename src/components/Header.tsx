@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { CircleHelp } from "lucide-react";
 import { InstructionsModal } from "./InstructionsModal";
 
 export const Header: React.FC = () => {
@@ -13,8 +14,9 @@ export const Header: React.FC = () => {
 
         <button
           onClick={() => setShowInstructions(true)}
-          className="hidden sm:flex items-center px-5 py-3 bg-library-leather text-white rounded-sm font-bold text-sm transition-all shadow-md hover:bg-library-leather/90 active:scale-95 cursor-pointer shrink-0"
+          className="hidden sm:flex items-center gap-2 px-5 py-3 bg-library-leather text-white rounded-sm font-bold text-sm transition-all shadow-md hover:bg-library-leather/90 active:scale-95 cursor-pointer shrink-0"
         >
+          <CircleHelp size={18} aria-hidden="true" />
           Add covers to your device
         </button>
       </div>
@@ -33,8 +35,9 @@ export const Header: React.FC = () => {
 
         <button
           onClick={() => setShowInstructions(true)}
-          className="flex sm:hidden items-center justify-center px-5 py-3 bg-library-leather text-white rounded-sm font-bold text-sm transition-all shadow-md hover:bg-library-leather/90 active:scale-95 cursor-pointer w-full"
+          className="flex sm:hidden items-center justify-center gap-2 px-5 py-3 bg-library-leather text-white rounded-sm font-bold text-sm transition-all shadow-md hover:bg-library-leather/90 active:scale-95 cursor-pointer w-full"
         >
+          <CircleHelp size={18} aria-hidden="true" />
           Add covers to your device
         </button>
       </div>
